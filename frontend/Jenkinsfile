@@ -56,7 +56,7 @@ pipeline {
             steps {
                 dir("${FRONTEND_DIR}") {
                     // Build for production with source maps
-                    sh 'yarn build --configuration production'
+                    sh 'yarn build'
                 }
                 
                 // Verify build output
