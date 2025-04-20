@@ -1,0 +1,175 @@
+pipeline {
+    agent any
+    
+    environment {
+        PROJECT_ID = 'preto-launch'
+        BUCKET_NAME = 'preto-launch-static-site'
+        CREDENTIALS_ID = 'gcp-credentials'
+        NODE_VERSION = '18.20.7'
+        DIST_PATH = 'frontend/dist/'  // Updated to match your project name
+        FRONTEND_DIR = 'frontend'
+    }
+    
+    tools {
+        nodejs 'Node 18.20.7'
+    }
+    
+    stages {
+        stage('Setup') {
+            steps {
+                // Clean workspace
+                cleanWs()
+                
+                // Checkout code
+                checkout scm
+                
+                // Verify Node.js installation and install Yarn
+                sh '''
+                    node -v
+                    npm -v
+                    npm install -g yarn
+                    yarn --version
+                    cd ${FRONTEND_DIR}
+                    yarn global add @angular/cli
+                    ng version
+                '''
+            }
+        }
+        
+        stage('Install Dependencies') {
+            steps {
+                dir("${FRONTEND_DIR}") {
+                    sh 'yarn install'
+                    
+                    // Cache verification
+                    sh '''
+                        if [ ! -d "node_modules" ]; then
+                            echo "Error: node_modules directory not found after yarn install"
+                            exit 1
+                        fi
+                    '''
+                }
+            }
+        }
+        
+        stage('Build') {
+            steps {
+                dir("${FRONTEND_DIR}") {
+                    // Build for production with source maps
+                    sh 'yarn build --configuration production'
+                }
+                
+                // Verify build output
+                sh '''
+                    if [ ! -d "${DIST_PATH}" ]; then
+                        echo "Error: Build output directory not found"
+                        exit 1
+                    fi
+                '''
+            }
+        }
+        
+        stage('Deploy to GCS and Setup Load Balancer') {
+            steps {
+                withCredentials([file(credentialsId: env.CREDENTIALS_ID, variable: 'GOOGLE_APPLICATION_CREDENTIALS')]) {
+                    sh '''
+                        # Verify gcloud installation
+                        gcloud version
+                        
+                        # Activate service account
+                        gcloud auth activate-service-account --key-file=${GOOGLE_APPLICATION_CREDENTIALS}
+                        gcloud config set project ${PROJECT_ID}
+                        
+                        # Verify bucket exists
+                        if ! gsutil ls -b gs://${BUCKET_NAME} > /dev/null 2>&1; then
+                            echo "Error: Bucket gs://${BUCKET_NAME} not found"
+                            exit 1
+                        fi
+                        
+                    '''
+                    sh '''
+                        # Upload to GCS bucket with appropriate caching headers
+                        gsutil -m rsync -r -d ${DIST_PATH} gs://${BUCKET_NAME}
+                        
+                        # Set cache control headers
+                        gsutil -m setmeta -h "Cache-Control:no-cache,max-age=0" gs://${BUCKET_NAME}/**/*.html
+                        gsutil -m setmeta -h "Cache-Control:public,max-age=31536000" gs://${BUCKET_NAME}/assets/**
+                        gsutil -m setmeta -h "Cache-Control:public,max-age=31536000" `gsutil ls -r "gs://${BUCKET_NAME}/**" | grep -E '\\.(js|css|png|jpg|jpeg|gif|svg|woff|woff2|ttf|eot)$'`
+                        
+                        # Set content types
+                        gsutil -m setmeta -h "Content-Type:text/html" gs://${BUCKET_NAME}/**/*.html
+                        gsutil -m setmeta -h "Content-Type:text/css" gs://${BUCKET_NAME}/**/*.css
+                        gsutil -m setmeta -h "Content-Type:application/javascript" gs://${BUCKET_NAME}/**/*.js
+                    '''                    
+                    sh '''
+                        # Create backend bucket
+                        if ! gcloud compute backend-buckets describe preto-launch-backend 2>/dev/null; then
+                            gcloud compute backend-buckets create preto-launch-backend \
+                                --gcs-bucket-name=${BUCKET_NAME} \
+                                --enable-cdn
+                        fi
+                        
+                        # Create URL map
+                        if ! gcloud compute url-maps describe preto-launch-lb 2>/dev/null; then
+                            gcloud compute url-maps create preto-launch-lb \
+                                --default-backend-bucket=preto-launch-backend
+                        fi
+                        
+                        # Create/Update SSL certificate
+                        if ! gcloud compute ssl-certificates describe preto-launch-cert 2>/dev/null; then
+                            gcloud compute ssl-certificates create preto-launch-cert \
+                                --domains=preto.ai,www.preto.ai \
+                                --global
+                        fi
+                        
+                        # Create HTTPS proxy
+                        if ! gcloud compute target-https-proxies describe preto-launch-https-proxy 2>/dev/null; then
+                            gcloud compute target-https-proxies create preto-launch-https-proxy \
+                                --url-map=preto-launch-lb \
+                                --ssl-certificates=preto-launch-cert
+                        fi
+                        
+                        # Create or update forwarding rule
+                        if gcloud compute forwarding-rules describe preto-launch-https-rule --global &>/dev/null; then
+                            echo "Forwarding rule already exists, skipping creation"
+                        else
+                            gcloud compute forwarding-rules create preto-launch-https-rule \
+                                --target-https-proxy=preto-launch-https-proxy \
+                                --global \
+                                --ports=443
+                        fi
+                    '''
+                }
+            }
+        }
+    }
+    
+    post {
+        success {
+            script {
+                def lbIP = sh(
+                    script: 'gcloud compute forwarding-rules describe preto-launch-https-rule --global --format="get(IPAddress)"',
+                    returnStdout: true
+                ).trim()
+                
+                echo """
+                    Deployment successful!
+                    Load Balancer IP: ${lbIP}
+                    
+                    Please ensure your DNS records are configured:
+                    - A record for preto.ai -> ${lbIP}
+                    - A record for www.preto.ai -> ${lbIP}
+                    
+                    Note: SSL certificate provisioning may take up to 24 hours.
+                """
+            }
+        }
+        failure {
+            echo 'Deployment failed! Check the logs for details.'
+        }
+        always {
+            // sh 'gcloud auth revoke --all || true'
+            cleanWs()
+        }
+    }
+}   

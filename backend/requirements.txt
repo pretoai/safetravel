@@ -1,0 +1,16 @@
+Django==5.2
+djangorestframework==3.16.0
+psycopg2-binary==2.9.10
+django-cors-headers==4.7.0
+channels==4.2.2
+daphne==4.1.2
+coreapi==2.3.3  # For API documentation
+Markdown==3.5.2  # For API documentation
+PyYAML==6.0.1  # For API documentation
+python-dotenv==1.0.1  # For environment variables
+gunicorn==22.0.0  # For production deployment
+websockets==12.0  # For WebSocket connections
+celery==5.3.6  # For background tasks
+redis==5.0.1  # For Celery backend and caching
+requests==2.31.0  # For external API requests 
+Pillow==11.1.0  # For ImageField
