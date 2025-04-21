@@ -74,12 +74,14 @@ const Home: React.FC = () => {
               </p>
               
               {/* Video Section */}
-              <div className="relative aspect-video bg-black/20 rounded-xl mb-8 cursor-pointer group">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Play className="w-8 h-8 text-[#8a2be2] ml-1" />
-                  </div>
-                </div>
+              <div className="relative aspect-video bg-black/20 rounded-xl mb-8 overflow-hidden">
+                <iframe
+                  className="w-full h-full"
+                  src="https://www.youtube.com/embed/k6NhT1GsN-g"
+                  title="SafeTravel Demo Video"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
                 <div className="absolute bottom-4 left-4 bg-black/60 px-3 py-1 rounded text-sm">
                   See how SafeTravel works in 2 minutes
                 </div>
