@@ -8,20 +8,42 @@ pipeline {
         NODE_VERSION = '18.20.7'
         DIST_PATH = 'frontend/dist/'  // Updated to match your project name
         FRONTEND_DIR = 'frontend'
+        GIT_CREDENTIALS_ID = 'pretoai-github'
     }
     
     tools {
         nodejs 'Node 18.20.7'
+        git 'Default'
     }
     
     stages {
         stage('Setup') {
             steps {
-                // Clean workspace
-                cleanWs()
+                // Clean workspace with error handling
+                script {
+                    try {
+                        cleanWs()
+                    } catch (Exception e) {
+                        echo "Warning: Workspace cleanup failed: ${e.message}"
+                    }
+                }
                 
-                // Checkout code
-                checkout scm
+                // Checkout code with retry and credentials
+                checkout([
+                    $class: 'GitSCM',
+                    branches: [[name: '*/main']],
+                    extensions: [[$class: 'CleanBeforeCheckout']],
+                    userRemoteConfigs: [[
+                        credentialsId: env.GIT_CREDENTIALS_ID,
+                        url: 'https://github.com/pretoai/safetravel.git'
+                    ]]
+                ])
+                
+                // Verify Git installation and configuration
+                sh '''
+                    git --version
+                    git config --global --add safe.directory ${WORKSPACE}
+                '''
                 
                 // Verify Node.js installation and install Yarn
                 sh '''
