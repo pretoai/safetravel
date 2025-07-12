@@ -26,7 +26,6 @@ import Privacy from "@/pages/Privacy";
 import Terms from "@/pages/Terms";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import MobileNavigation from "@/components/layout/MobileNavigation";
 import WaitlistForm from './components/WaitlistForm';
 import BetaAccessVerifier from './components/BetaAccessVerifier';
 
@@ -127,7 +126,6 @@ function App() {
             <AppRouter />
           </main>
           {/* <Footer /> */}
-          <MobileNavigation />
           <Toaster />
         </>
       </AuthProvider>

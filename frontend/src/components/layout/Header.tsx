@@ -19,7 +19,8 @@ import {
   HelpCircle,
   Settings,
   Users,
-  AlertCircle
+  AlertCircle,
+  ChevronRight
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -49,22 +50,35 @@ const Header: React.FC = () => {
   };
 
   const isActive = (path: string) => {
-    return location === path ? 'text-primary font-semibold' : 'text-gray-600 hover:text-primary';
+    return location === path ? 'text-primary font-semibold bg-primary/5' : 'text-gray-600 hover:text-primary hover:bg-gray-50';
   };
+
+  // Close mobile menu when clicking outside
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (isMenuOpen && !target.closest('.mobile-menu-container')) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isMenuOpen]);
 
   // Render different header based on authentication status
   return (
-    <header className="border-b bg-white shadow-sm sticky top-0 z-30">
-      <div className="container mx-auto px-4 py-4">
+    <header className="border-b bg-white shadow-sm sticky top-0 z-40">
+      <div className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo - always visible */}
           <div className="flex items-center">
             <Link href={isAuthenticated ? '/dashboard' : '/'}>
               <div className="flex items-center cursor-pointer">
-                <div className="bg-gradient-to-r from-[#8a2be2] to-[#20B2AA] w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-lg mr-2">
+                <div className="bg-gradient-to-r from-[#8a2be2] to-[#20B2AA] w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white font-bold text-base sm:text-lg mr-2">
                   P
                 </div>
-                <span className="font-bold text-xl">Preto.ai</span>
+                <span className="font-bold text-lg sm:text-xl">Preto.ai</span>
               </div>
             </Link>
           </div>
@@ -75,29 +89,35 @@ const Header: React.FC = () => {
             // They'll be part of a sidebar or dashboard navigation element instead
             <div className="flex-1"></div>
           ) : (
-            // Non-logged-in user desktop navigation - simplified
-            <nav className="hidden md:flex items-center space-x-8">
+            // Non-logged-in user desktop navigation - now with Benefits and Earn
+            <nav className="hidden lg:flex items-center space-x-8">
               <Link href="/search/all">
-                <span className={`${isActive('/search/all')} cursor-pointer`}>Explore</span>
-              </Link>
-              <Link href="/forums">
-                <span className={`${isActive('/forums')} cursor-pointer`}>Community</span>
+                <span className={`${isActive('/search/all')} cursor-pointer transition-colors duration-200`}>Explore</span>
               </Link>
               <Link href="/how-it-works">
-                <span className={`${isActive('/how-it-works')} cursor-pointer`}>How It Works</span>
+                <span className={`${isActive('/how-it-works')} cursor-pointer transition-colors duration-200`}>How It Works</span>
+              </Link>
+              <Link href="/benefits">
+                <span className={`${isActive('/benefits')} cursor-pointer transition-colors duration-200`}>Benefits</span>
+              </Link>
+              <Link href="/earn">
+                <span className={`${isActive('/earn')} cursor-pointer transition-colors duration-200`}>Earn</span>
+              </Link>
+              <Link href="/forums">
+                <span className={`${isActive('/forums')} cursor-pointer transition-colors duration-200`}>Community</span>
               </Link>
               <Link href="/about">
-                <span className={`${isActive('/about')} cursor-pointer`}>About</span>
+                <span className={`${isActive('/about')} cursor-pointer transition-colors duration-200`}>About</span>
               </Link>
             </nav>
           )}
 
           {/* Desktop Auth Buttons/User Menu */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden lg:flex items-center space-x-4">
             {/* Add the waitlist link before the login/signup buttons */}
             <Link
               to="/waitlist"
-              className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium"
+              className="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200"
             >
               Join Beta
             </Link>
@@ -194,178 +214,246 @@ const Header: React.FC = () => {
 
           {/* Mobile Menu Button */}
           <button 
-            className="md:hidden text-gray-700 focus:outline-none"
+            className="lg:hidden text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg p-2 transition-colors duration-200"
             onClick={toggleMenu}
+            aria-label="Toggle mobile menu"
           >
             {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
 
-        {/* Mobile Menu - different for logged in/out users */}
+        {/* Mobile Menu - Enhanced for better UX */}
         {isMenuOpen && (
-          <div className="md:hidden mt-4 pb-4">
-            <div className="flex flex-col space-y-3">
-              {isAuthenticated ? (
-                // Logged-in user mobile menu - simplified to just show user profile options
-                <>
-                  {/* User profile summary for mobile */}
-                  <div className="flex items-center space-x-3 p-3 bg-primary/5 rounded-lg mb-2">
-                    <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-medium text-lg">
-                      {user?.name?.[0].toUpperCase() || 'U'}
+          <div className="lg:hidden mobile-menu-container">
+            <div className="mt-4 pb-4 border-t border-gray-100 pt-4">
+              <div className="flex flex-col space-y-1">
+                {isAuthenticated ? (
+                  // Logged-in user mobile menu - enhanced
+                  <>
+                    {/* User profile summary for mobile */}
+                    <div className="flex items-center space-x-3 p-4 bg-gradient-to-r from-primary/5 to-primary/10 rounded-xl mb-4">
+                      <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-medium text-lg">
+                        {user?.name?.[0].toUpperCase() || 'U'}
+                      </div>
+                      <div className="flex-1">
+                        <div className="font-semibold text-gray-900">{user?.name || 'User'}</div>
+                        <div className="text-sm text-gray-500">{user?.email || ''}</div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="font-medium">{user?.name || 'User'}</div>
-                      <div className="text-xs text-gray-500">{user?.email || ''}</div>
+                    
+                    {/* Quick Actions */}
+                    <div className="grid grid-cols-2 gap-2 mb-4">
+                      <Link href="/dashboard">
+                        <div 
+                          className="flex flex-col items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <Shield className="h-6 w-6 text-primary mb-1" />
+                          <span className="text-xs font-medium">Dashboard</span>
+                        </div>
+                      </Link>
+                      <Link href="/safety-alerts">
+                        <div 
+                          className="flex flex-col items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <Bell className="h-6 w-6 text-primary mb-1" />
+                          <span className="text-xs font-medium">Alerts</span>
+                        </div>
+                      </Link>
                     </div>
-                  </div>
-                  
-                  <Link href="/dashboard">
-                    <div 
-                      className={`${isActive('/dashboard')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <Shield className="h-5 w-5 mr-2" />
-                      Dashboard
+                    
+                    {/* Navigation Links */}
+                    <div className="space-y-1">
+                      <Link href="/enhanced-dashboard">
+                        <div 
+                          className={`${isActive('/enhanced-dashboard')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <AlertCircle className="h-5 w-5 mr-3" />
+                            <span>Enhanced Dashboard</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                      
+                      <Link href="/profile">
+                        <div 
+                          className={`${isActive('/profile')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <User className="h-5 w-5 mr-3" />
+                            <span>Profile</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                      
+                      <Link href="/saved">
+                        <div 
+                          className={`${isActive('/saved')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <BookMarked className="h-5 w-5 mr-3" />
+                            <span>Saved Items</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                      
+                      <Link href="/forums">
+                        <div 
+                          className={`${isActive('/forums')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <MessageSquare className="h-5 w-5 mr-3" />
+                            <span>Community Forum</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                      
+                      <Link href="/settings">
+                        <div 
+                          className={`${isActive('/settings')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <Settings className="h-5 w-5 mr-3" />
+                            <span>Settings</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
                     </div>
-                  </Link>
-                  
-                  <Link href="/enhanced-dashboard">
-                    <div 
-                      className={`${isActive('/enhanced-dashboard')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <AlertCircle className="h-5 w-5 mr-2" />
-                      Enhanced Dashboard
-                    </div>
-                  </Link>
-                  
-                  <Link href="/profile">
-                    <div 
-                      className={`${isActive('/profile')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <User className="h-5 w-5 mr-2" />
-                      Profile
-                    </div>
-                  </Link>
-                  
-                  <Link href="/saved">
-                    <div 
-                      className={`${isActive('/saved')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <BookMarked className="h-5 w-5 mr-2" />
-                      Saved Items
-                    </div>
-                  </Link>
-                  
-                  <Link href="/forums">
-                    <div 
-                      className={`${isActive('/forums')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <MessageSquare className="h-5 w-5 mr-2" />
-                      Community Forum
-                    </div>
-                  </Link>
-                  
-                  <Link href="/safety-alerts">
-                    <div 
-                      className={`${isActive('/safety-alerts')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <Bell className="h-5 w-5 mr-2" />
-                      Safety Alerts
-                    </div>
-                  </Link>
-                  
-                  <Link href="/settings">
-                    <div 
-                      className={`${isActive('/settings')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <Settings className="h-5 w-5 mr-2" />
-                      Settings
-                    </div>
-                  </Link>
-                  
-                  <div className="h-px bg-gray-200 my-1"></div>
-                  
-                  <Link href="/help">
-                    <div 
-                      className={`${isActive('/help')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <HelpCircle className="h-5 w-5 mr-2" />
-                      Help & Support
-                    </div>
-                  </Link>
-                  
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="w-full justify-center mt-2"
-                    onClick={handleLogout}
-                  >
-                    <LogOut className="h-4 w-4 mr-2" />
-                    Sign Out
-                  </Button>
-                </>
-              ) : (
-                // Non-logged-in user mobile menu - simplified
-                <>
-
-                  
-                  <Link href="/search/all">
-                    <div 
-                      className={`${isActive('/search/all')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <Map className="h-5 w-5 mr-2" />
-                      Explore
-                    </div>
-                  </Link>
-                  
-                  <Link href="/forums">
-                    <div 
-                      className={`${isActive('/forums')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <MessageSquare className="h-5 w-5 mr-2" />
-                      Community
-                    </div>
-                  </Link>
-                  
-                  <Link href="/how-it-works">
-                    <div 
-                      className={`${isActive('/how-it-works')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <Info className="h-5 w-5 mr-2" />
-                      How It Works
-                    </div>
-                  </Link>
-                  
-                  <Link href="/about">
-                    <div 
-                      className={`${isActive('/about')} flex items-center py-2 cursor-pointer`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <User className="h-5 w-5 mr-2" />
-                      About
-                    </div>
-                  </Link>
-                  
-                  <div className="pt-2 flex flex-col space-y-2">
-                    <Link href="/auth">
-                      <Button size="sm" className="w-full justify-center">
-                        <UserPlus className="h-4 w-4 mr-2" />
-                        Join Now
-                      </Button>
+                    
+                    <div className="h-px bg-gray-200 my-4"></div>
+                    
+                    <Link href="/help">
+                      <div 
+                        className={`${isActive('/help')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        <div className="flex items-center">
+                          <HelpCircle className="h-5 w-5 mr-3" />
+                          <span>Help & Support</span>
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-gray-400" />
+                      </div>
                     </Link>
-                  </div>
-                </>
-              )}
+                    
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="w-full justify-center mt-4 py-3"
+                      onClick={handleLogout}
+                    >
+                      <LogOut className="h-4 w-4 mr-2" />
+                      Sign Out
+                    </Button>
+                  </>
+                ) : (
+                  // Non-logged-in user mobile menu - now with Benefits and Earn
+                  <>
+                    {/* Quick Actions for non-logged users */}
+                    <div className="grid grid-cols-2 gap-2 mb-4">
+                      <Link href="/search/all">
+                        <div 
+                          className="flex flex-col items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <Map className="h-6 w-6 text-primary mb-1" />
+                          <span className="text-xs font-medium">Explore</span>
+                        </div>
+                      </Link>
+                      <Link href="/forums">
+                        <div 
+                          className="flex flex-col items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <MessageSquare className="h-6 w-6 text-primary mb-1" />
+                          <span className="text-xs font-medium">Community</span>
+                        </div>
+                      </Link>
+                    </div>
+                    {/* Navigation Links */}
+                    <div className="space-y-1">
+                      <Link href="/how-it-works">
+                        <div 
+                          className={`${isActive('/how-it-works')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <Info className="h-5 w-5 mr-3" />
+                            <span>How It Works</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                      <Link href="/benefits">
+                        <div 
+                          className={`${isActive('/benefits')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <Users className="h-5 w-5 mr-3" />
+                            <span>Benefits</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                      <Link href="/earn">
+                        <div 
+                          className={`${isActive('/earn')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <Users className="h-5 w-5 mr-3" />
+                            <span>Earn</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                      <Link href="/about">
+                        <div 
+                          className={`${isActive('/about')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <User className="h-5 w-5 mr-3" />
+                            <span>About</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                      <Link href="/waitlist">
+                        <div 
+                          className={`${isActive('/waitlist')} flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all duration-200`}
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          <div className="flex items-center">
+                            <Users className="h-5 w-5 mr-3" />
+                            <span>Join Beta</span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-gray-400" />
+                        </div>
+                      </Link>
+                    </div>
+                    <div className="pt-4">
+                      <Link href="/auth">
+                        <Button size="sm" className="w-full justify-center py-3">
+                          <UserPlus className="h-4 w-4 mr-2" />
+                          Join Now
+                        </Button>
+                      </Link>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}

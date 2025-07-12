@@ -12,9 +12,10 @@ import { useToast } from "@/components/ui/use-toast";
 interface WaitlistModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
-export function WaitlistModal({ isOpen, onClose }: WaitlistModalProps) {
+export function WaitlistModal({ isOpen, onClose, onSuccess }: WaitlistModalProps) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [isFrequentTraveler, setIsFrequentTraveler] = useState(false);
@@ -62,6 +63,9 @@ export function WaitlistModal({ isOpen, onClose }: WaitlistModalProps) {
         title: "Successfully joined!",
         description: "You're now on the waitlist. We'll notify you when we launch!",
       });
+
+      // Call success callback to refresh count
+      onSuccess?.();
 
       // Reset form after 2 seconds
       setTimeout(() => {
