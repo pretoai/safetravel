@@ -90,7 +90,7 @@ const Home: React.FC = () => {
               
               {/* Stronger Value Proposition */}
               <p className="text-xl md:text-2xl mb-8 font-medium">
-                Get AI-powered safety insights for 500+ cities. Join {countLoading ? '...' : waitlistCount.toLocaleString()}+ women already on the waitlist.
+                Get AI-powered safety insights for 500+ cities. Join {countLoading ? '...' : waitlistCount.toLocaleString()}+ people already on the waitlist.
               </p>
               
               {/* Feature Highlights */}
